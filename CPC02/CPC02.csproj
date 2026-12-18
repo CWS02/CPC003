@@ -217,6 +217,7 @@
     <Compile Include="Controllers\ESGController.cs" />
     <Compile Include="Services\EsgCalculationService.cs" />
     <Compile Include="Models\EsgCalculationPageViewModel.cs" />
+    <Compile Include="Models\EsgMonthlyViewModel.cs" />
     <Compile Include="Controllers\MemberController.cs" />
     <Compile Include="Controllers\WordRender.cs" />
     <Compile Include="Extensions\IntExtensions.cs" />
@@ -388,6 +389,7 @@
     <Content Include="Views\ESG\_ResultsWastetransportation.cshtml" />
     <Content Include="Views\ESG\_ResultsWaterSummary.cshtml" />
     <Content Include="Views\ESG\SGS_Calculate.cshtml" />
+    <Content Include="Views\ESG\SGS_Monthly.cshtml" />
     <Content Include="Views\Shared\_LayoutMember2.cshtml" />
   </ItemGroup>
   <ItemGroup>

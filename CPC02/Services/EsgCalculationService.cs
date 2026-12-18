@@ -241,6 +241,64 @@ namespace CPC02.Services
                 });
         }
 
+        public decimal? CalculateMonthlyWd40Grams(int year, int month)
+        {
+            var yearMonth = new DateTime(year, month, 1).ToString("yyyyMM", CultureInfo.InvariantCulture);
+            return _db.WD40A.AsNoTracking()
+                .Where(x => x.Status == 0 && x.WD003.StartsWith(yearMonth))
+                .Sum(x => (decimal?)x.WD011);
+        }
+
+        public decimal? CalculateMonthlyFireExtinguishers(int year)
+        {
+            var annualWeightKg = _db.FireExtin.AsNoTracking()
+                .Where(x => x.Year == year)
+                .Sum(x => x.FE006 * x.FE002);
+
+            return annualWeightKg / 1000m / 12m;
+        }
+
+        public decimal? CalculateMonthlyExtinguisherTonCo2e(int year)
+        {
+            var agents = _db.FireExtin.AsNoTracking()
+                .Where(x => x.Year == year)
+                .Select(x => new { x.FE005, x.FE006, x.FE002 })
+                .ToList();
+
+            decimal annualCo2Kg = 0m;
+            foreach (var agent in agents)
+            {
+                var content = agent.FE005?.Trim();
+                if (content == "磷酸二氫銨")
+                    continue;
+                if ((!string.Equals(content, "CO2", StringComparison.OrdinalIgnoreCase) && content != "CO₂")
+                    || !agent.FE006.HasValue || !agent.FE002.HasValue)
+                    return null;
+
+                annualCo2Kg += agent.FE006.Value * agent.FE002.Value;
+            }
+
+            return annualCo2Kg / 12m / 1000m;
+        }
+
+        public List<MonthlyRefrigerantRow> CalculateMonthlyRefrigerants(int year)
+        {
+            var codes = MonthlyRefrigerantRow.GwpByCode.Keys.ToArray();
+            var records = _db.ColdCoal.AsNoTracking()
+                .Where(x => x.Year == year && x.Status == 0 && x.CC007 != null
+                    && codes.Contains(x.CC007.Trim().ToUpper()))
+                .Select(x => new { x.CC007, x.CC010, x.CC008, x.CC011 }).ToList();
+
+            return records.OrderBy(x => x.CC010).ThenBy(x => x.CC007)
+                .Select(x => new MonthlyRefrigerantRow
+                {
+                    Code = x.CC007.Trim().ToUpperInvariant(),
+                    Factory = x.CC010,
+                    ChargeKg = x.CC008,
+                    AnnualRateText = x.CC011
+                }).ToList();
+        }
+
         // commuting
         private IEnumerable<object> CalculateCommuting(SGS_Search search)
         {
@@ -335,6 +393,21 @@ namespace CPC02.Services
                     TotalCO2eEmission = CalculateGasEmission(total, coefficients)
                 }
             };
+        }
+
+        public decimal CalculateMonthlyOfficialCarLiters(int year, int month)
+        {
+            var yearMonth = new DateTime(year, month, 1).ToString("yyyyMM", CultureInfo.InvariantCulture);
+            return GetAccountingActivity("公務車", yearMonth).Sum(x => x.Amount);
+        }
+
+        public decimal? CalculateMonthlyElectricityCarbonPeriod(int year, int month)
+        {
+            var monthStart = new DateTime(year, month, 1);
+            var nextMonth = monthStart.AddMonths(1);
+            return _db.ELECTRICITY_BILL.AsNoTracking()
+                .Where(x => x.FROM_BILLING_PERIOD >= monthStart && x.FROM_BILLING_PERIOD < nextMonth)
+                .Sum(x => x.CARBON_PERIOD);
         }
 
         // elec_UP
@@ -490,20 +563,20 @@ namespace CPC02.Services
                 .Select(g => new AccountingActivity { Type = g.Key, Amount = g.Sum(x => x.UDF06) ?? 0m });
         }
 
-        private List<AccountingActivity> GetAccountingActivity(string prefix, string year)
+        private List<AccountingActivity> GetAccountingActivity(string prefix, string datePrefix)
         {
             var expenses = (from a in _TWNCPCdb.ACPTA.AsNoTracking()
             join b in _TWNCPCdb.ACPTB.AsNoTracking()
             on new { Type = a.TA001.Trim(), Number = a.TA002.Trim() }
             equals new { Type = b.TB001.Trim(), Number = b.TB002.Trim() }
-            where b.UDF01.StartsWith(prefix) && b.TB008.StartsWith(year)
+            where b.UDF01.StartsWith(prefix) && b.TB008.StartsWith(datePrefix)
             group b by b.UDF01 into rows
             select new AccountingActivity
             {
                 Type = rows.Key, Amount = rows.Sum(x => x.UDF06) ?? 0m
             }).ToList();
             var payments = _TWNCPCdb.PCMTG.AsNoTracking()
-                .Where(x => x.UDF01.StartsWith(prefix) && x.TG013.StartsWith(year))
+                .Where(x => x.UDF01.StartsWith(prefix) && x.TG013.StartsWith(datePrefix))
                 .GroupBy(x => x.UDF01)
                 .Select(g => new AccountingActivity { Type = g.Key, Amount = g.Sum(x => x.UDF06) ?? 0m }).ToList();
             // Either source can contain a type absent from the other source.

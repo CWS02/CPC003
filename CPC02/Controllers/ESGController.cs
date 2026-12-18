@@ -63,6 +63,34 @@ namespace CPC02.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public ActionResult SGS_Monthly(int? year, int? month)
+        {
+            var today = DateTime.Today;
+            var model = new EsgMonthlyViewModel
+            {
+                Year = year ?? today.Year,
+                Month = month ?? today.Month
+            };
+            if (model.Year < 2024 || model.Year > 9998)
+                ModelState.AddModelError("year", "請輸入有效的西元年份（2024～9998）。");
+            if (model.Month < 1 || model.Month > 12)
+                ModelState.AddModelError("month", "請選擇 1～12 月。");
+
+            if (ModelState.IsValid && (year.HasValue || month.HasValue))
+            {
+                model.HasSearched = true;
+                var service = new EsgCalculationService(_db, _accountingDb);
+                model.Rows = service.CalculateMonthlyRefrigerants(model.Year);
+                model.MonthlyExtinguisherTons = service.CalculateMonthlyFireExtinguishers(model.Year);
+                model.MonthlyExtinguisherTonCo2e = service.CalculateMonthlyExtinguisherTonCo2e(model.Year);
+                model.MonthlyWd40Grams = service.CalculateMonthlyWd40Grams(model.Year, model.Month);
+                model.MonthlyOfficialCarLiters = service.CalculateMonthlyOfficialCarLiters(model.Year, model.Month);
+                model.MonthlyElectricityCarbonPeriod = service.CalculateMonthlyElectricityCarbonPeriod(model.Year, model.Month);
+            }
+            return View(model);
+        }
+
         private static void ApplySearchDefaults(SGS_Search search)
         {
             search.category = string.IsNullOrWhiteSpace(search.category) ? "coldcoal" : search.category.Trim();

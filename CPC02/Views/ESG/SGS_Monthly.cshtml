@@ -1,0 +1,141 @@
+﻿@model CPC02.Models.EsgMonthlyViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutMember2.cshtml";
+    ViewBag.Title = "月統計";
+}
+
+@section styles {
+    <link rel="stylesheet" href="@Url.Content("~/css/esg-calculation.css")?v=monthly-total-3" />
+}
+
+<main class="esg-page">
+    <h1>月統計</h1>
+    <form method="get" action="@Url.Action("SGS_Monthly", "ESG")" class="esg-search" aria-label="月統計查詢">
+        <div class="esg-field">
+            <label for="year">盤查年份</label>
+            <input id="year" name="year" type="number" class="form-control" value="@Model.Year" min="2024" max="9998" step="1" required />
+        </div>
+        <div class="esg-field">
+            <label for="month">月份</label>
+            <select id="month" name="month" class="form-control">
+                @for (var month = 1; month <= 12; month++)
+                {
+                    <option value="@month" selected="@(month == Model.Month ? "selected" : null)">@(month) 月</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="esg-search-button">查詢</button>
+    </form>
+    @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+    @if (Model.HasSearched)
+    {
+        <section class="esg-results" aria-labelledby="monthly-overview-heading" style="margin-bottom: 24px;">
+            <h2 id="monthly-overview-heading">@(Model.Year) 年 @(Model.Month) 月總排放量</h2>
+            <dl class="esg-monthly-summary">
+                <dt>冷媒、滅火器、WD40、電費合計 (tonCO₂e)</dt>
+                <dd class="esg-monthly-total">@(Model.MonthlyTotalTonCo2e?.ToString("N8") ?? "資料不完整")</dd>
+            </dl>
+            <p>加總冷媒排放量、滅火器 CO₂ 藥劑月排放量、WD40 排放量及電費本期碳排量。</p>
+            <p>滅火器只計 CO₂，乾粉排除。電費由 kgCO₂e 除以 1,000 換算。當月無 WD40 紀錄時以 0 計。</p>
+        </section>
+    }
+    <section class="esg-results" aria-labelledby="refrigerant-heading">
+        <h2 id="refrigerant-heading">冷媒</h2>
+        @if (Model.HasSearched && Model.Rows.Count == 0)
+        {
+            <p>此年度沒有符合條件的冷媒資料。</p>
+        }
+        @if (Model.Rows.Count > 0)
+        {
+            <dl class="esg-monthly-summary">
+                <dt>冷媒月排放量合計 (tonCO₂e)</dt>
+                <dd class="esg-monthly-total">@(Model.TotalTonCo2e?.ToString("N6") ?? "資料不完整")</dd>
+            </dl>
+        }
+        <h3>計算備註</h3>
+        <ul>
+            <li>月逸散量 (kg) = 填充量 (g) × 年逸散率 ÷ 12 ÷ 1,000。</li>
+            <li>月排放量 (tonCO₂e) = 月逸散量 (kg) × GWP ÷ 1,000。</li>
+        </ul>
+        <h4>冷媒固定 GWP 值</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr><th scope="col">冷媒種類</th><th scope="col">GWP</th></tr>
+            </thead>
+            <tbody>
+                <tr><th scope="row">R-32</th><td>677</td></tr>
+                <tr><th scope="row">R-134a</th><td>1,300</td></tr>
+                <tr><th scope="row">R-410A</th><td>1,924</td></tr>
+                <tr><th scope="row">R-407C</th><td>1,624</td></tr>
+                <tr><th scope="row">R-404A</th><td>394</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="esg-results" aria-labelledby="extinguisher-heading" style="margin-top: 24px;">
+        <h2 id="extinguisher-heading">滅火器</h2>
+        @if (Model.HasSearched)
+        {
+            <dl class="esg-monthly-summary">
+                <dt>滅火器月藥劑重量合計 (公噸)</dt>
+                <dd class="esg-monthly-total">@(Model.MonthlyExtinguisherTons?.ToString("N6") ?? "此年度無可計算資料")</dd>
+            </dl>
+        }
+        <h3>計算備註</h3>
+        <ul>
+            <li>月藥劑重量 (公噸) = Σ（藥劑實際填充重量 (kg/支) × 支數）÷ 1,000 ÷ 12。</li>
+            <li>以年度合計平均分配至 12 個月，同一年度各月結果相同。</li>
+        </ul>
+    </section>
+
+    <section class="esg-results" aria-labelledby="wd40-heading" style="margin-top: 24px;">
+        <h2 id="wd40-heading">WD40</h2>
+        @if (Model.HasSearched)
+        {
+            <dl class="esg-monthly-summary">
+                <dt>WD40 月排放量合計 (tonCO₂e)</dt>
+                <dd class="esg-monthly-total">@(Model.MonthlyWd40Tons?.ToString("N8") ?? "此月份無可計算資料")</dd>
+                @if (Model.MonthlyWd40Grams.HasValue)
+                {
+                    <dt>二氧化碳重量合計 (g)</dt>
+                    <dd>@Model.MonthlyWd40Grams.Value.ToString("N2")</dd>
+                }
+            </dl>
+        }
+        <h3>計算備註</h3>
+        <ul>
+            <li>年度公式 (tonCO₂e) = 年度使用罐數 × 每罐內容物淨重 (kg) × CO₂ 重量百分比 ÷ 1,000。</li>
+            <li>月排放量 (tonCO₂e) = 所選年月的二氧化碳重量 (g) 加總 ÷ 1,000,000。</li>
+        </ul>
+    </section>
+
+    <section class="esg-results" aria-labelledby="official-car-heading" style="margin-top: 24px;">
+        <h2 id="official-car-heading">公務車</h2>
+        @if (Model.HasSearched)
+        {
+            <dl class="esg-monthly-summary">
+                <dt>公務車月用油量合計 (L)</dt>
+                <dd class="esg-monthly-total">@Model.MonthlyOfficialCarLiters.ToString("N2")</dd>
+            </dl>
+        }
+        <h3>計算備註</h3>
+        <ul>
+            <li>月用油量 (L) = 所選年月的公務車用油量加總。</li>
+            <li>排放換算公式：活動數據 × 低位熱值 × 單位轉換因子 × 排放係數 × GWP。</li>
+            <li>排放換算時，各油品分別套用 CO₂、CH₄、N₂O 的排放係數及 GWP 後加總。</li>
+        </ul>
+    </section>
+
+    <section class="esg-results" aria-labelledby="electricity-heading" style="margin-top: 24px;">
+        <h2 id="electricity-heading">電費</h2>
+        @if (Model.HasSearched)
+        {
+            <dl class="esg-monthly-summary">
+                <dt>本期碳排量合計</dt>
+                <dd class="esg-monthly-total">@(Model.MonthlyElectricityCarbonPeriod?.ToString("N2") ?? "此月份無可計算資料")</dd>
+            </dl>
+        }
+        <h3>計算備註</h3>
+        <p>本期碳排量合計 = 計費期間起日落在所選年月的各廠區電費帳單「本期碳排量」加總。</p>
+    </section>
+</main>

@@ -31,3 +31,18 @@ body { background: #f3f7f3; color: #111; }
 }
 .esg-page .table > tfoot > tr > th,
 .esg-page .table > tfoot > tr > td { padding: 14px 12px; background: #cce7ce; color: #111; border: 1px solid #b3ceb5; font-weight: 600; vertical-align: middle; }
+
+.esg-monthly-summary {
+    padding: 18px 20px;
+    background: #e6f3e7;
+    border: 1px solid #b3ceb5;
+    border-radius: 10px;
+}
+.esg-monthly-summary .esg-monthly-total {
+    margin-top: 6px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #173f25;
+    overflow-wrap: anywhere;
+}
