@@ -12,8 +12,8 @@ namespace CPC02.Models
         public decimal? MonthlyExtinguisherTons { get; set; }
         public decimal? MonthlyExtinguisherTonCo2e { get; set; }
         public decimal? MonthlyElectricityTonCo2e => MonthlyElectricityCarbonPeriod / 1000m;
-        public decimal? MonthlyTotalTonCo2e => TotalTonCo2e + MonthlyExtinguisherTonCo2e
-            + (MonthlyWd40Tons ?? 0m) + MonthlyElectricityTonCo2e;
+        public decimal MonthlyTotalTonCo2e => (TotalTonCo2e ?? 0m) + (MonthlyExtinguisherTonCo2e ?? 0m)
+            + (MonthlyWd40Tons ?? 0m) + (MonthlyElectricityTonCo2e ?? 0m);
         public decimal MonthlyOfficialCarLiters { get; set; }
         public decimal? MonthlyElectricityCarbonPeriod { get; set; }
         public decimal? MonthlyWd40Grams { get; set; }
@@ -55,7 +55,10 @@ namespace CPC02.Models
                     || annualPercent > 100m)
                     return null;
 
-                return ChargeKg.Value * (annualPercent / 100m) / 12m;
+                // The source has one equipment record per row and no operating-period fields.
+                const decimal equipmentCount = 1m;
+                const decimal annualTimeFraction = 1m;
+                return ChargeKg.Value * equipmentCount * (annualPercent / 100m) * annualTimeFraction / 12m;
             }
         }
 

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="@Url.Content("~/css/esg-calculation.css")" />
 }
 <main id="app" class="esg-page">
+    <p>@Html.ActionLink("切換至月統計", "SGS_Monthly", "ESG", null, new { @class = "btn btn-default" })</p>
     <form method="get" action="@Url.Action("SGS_Calculate", "ESG")" class="esg-search" aria-label="ESG 數據查詢">
         <div class="esg-field esg-field-category">
             <label for="category">計算類別</label>

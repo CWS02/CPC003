@@ -10,6 +10,7 @@
 
 <main class="esg-page">
     <h1>月統計</h1>
+    <p>@Html.ActionLink("切換至年度統計", "SGS_Calculate", "ESG", null, new { @class = "btn btn-default" })</p>
     <form method="get" action="@Url.Action("SGS_Monthly", "ESG")" class="esg-search" aria-label="月統計查詢">
         <div class="esg-field">
             <label for="year">盤查年份</label>
@@ -33,10 +34,10 @@
             <h2 id="monthly-overview-heading">@(Model.Year) 年 @(Model.Month) 月總排放量</h2>
             <dl class="esg-monthly-summary">
                 <dt>冷媒、滅火器、WD40、電費合計 (tonCO₂e)</dt>
-                <dd class="esg-monthly-total">@(Model.MonthlyTotalTonCo2e?.ToString("N8") ?? "資料不完整")</dd>
+                <dd class="esg-monthly-total">@Model.MonthlyTotalTonCo2e.ToString("N8")</dd>
             </dl>
             <p>加總冷媒排放量、滅火器 CO₂ 藥劑月排放量、WD40 排放量及電費本期碳排量。</p>
-            <p>滅火器只計 CO₂，乾粉排除。電費由 kgCO₂e 除以 1,000 換算。當月無 WD40 紀錄時以 0 計。</p>
+            <p>滅火器只計 CO₂，乾粉排除。電費由 kgCO₂e 除以 1,000 換算。任一項無可計算的合計時，該項以 0 計入月總排放量。</p>
         </section>
     }
     <section class="esg-results" aria-labelledby="refrigerant-heading">
@@ -54,7 +55,8 @@
         }
         <h3>計算備註</h3>
         <ul>
-            <li>月逸散量 (kg) = 填充量 (g) × 年逸散率 ÷ 12 ÷ 1,000。</li>
+            <li>月逸散量 (kg) = 填充量 (kg) × 設備數量 × 年逸散率 × 年度時間比例 ÷ 12。</li>
+            <li>目前每筆以 1 台設備、全年使用計算，年度時間比例為 1。</li>
             <li>月排放量 (tonCO₂e) = 月逸散量 (kg) × GWP ÷ 1,000。</li>
         </ul>
         <h4>冷媒固定 GWP 值</h4>
@@ -131,11 +133,11 @@
         @if (Model.HasSearched)
         {
             <dl class="esg-monthly-summary">
-                <dt>本期碳排量合計</dt>
-                <dd class="esg-monthly-total">@(Model.MonthlyElectricityCarbonPeriod?.ToString("N2") ?? "此月份無可計算資料")</dd>
+                <dt>電費月排放量合計 (tonCO₂e)</dt>
+                <dd class="esg-monthly-total">@(Model.MonthlyElectricityTonCo2e?.ToString("N3") ?? "此月份無可計算資料")</dd>
             </dl>
         }
         <h3>計算備註</h3>
-        <p>本期碳排量合計 = 計費期間起日落在所選年月的各廠區電費帳單「本期碳排量」加總。</p>
+        <p>月排放量 (tonCO₂e) = 計費起日落在所選年月的各廠區帳單「本期碳排量」(kgCO₂e) 加總 ÷ 1,000。</p>
     </section>
 </main>
